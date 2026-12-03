@@ -42,7 +42,7 @@ export const ALL_PROJECTS: Project[] = [
     category: "FINTECH & EDUCATION DASHBOARD",
     desc: "Web-based application for financial counting, bookkeeping, and institutional education management with payment integration.",
     tags: ["Laravel", "React", "Payment Gateway", "Tailwind"],
-    url: "https://smartcounting.id/",
+    url: "https://smartcountingacademy.id/",
     image: "/assets/images/smartcounting.webp",
   },
   {
