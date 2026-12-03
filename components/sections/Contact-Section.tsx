@@ -1,7 +1,16 @@
 "use client";
 
 import Magnetic from "@/components/animations/Magnetic";
+import FractalGlass, { type GlassCorner } from "@/components/animations/FractalGlass";
 import { useRef, useState } from "react";
+
+// Blue fractal glass only in the corners; the top-left stays clear for the
+// headline and the centre stays cream for the form.
+const GLASS_CORNERS: GlassCorner[] = [
+  { x: 1.04, y: -0.04, r: 0.5 }, // top-right (largest)
+  { x: 1.04, y: 1.04, r: 0.42 }, // bottom-right
+  { x: -0.04, y: 1.05, r: 0.28 }, // bottom-left (small)
+];
 
 export default function ContactSection() {
   const [formData, setFormData] = useState({ name: "", message: "" });
@@ -23,9 +32,15 @@ export default function ContactSection() {
     <section
       id="contact"
       className="section-padding"
-      style={{ borderTop: "1px solid var(--border)" }}
+      style={{
+        borderTop: "1px solid var(--border)",
+        position: "relative",
+        overflow: "hidden",
+      }}
     >
-      <div className="container-portfolio">
+      <FractalGlass corners={GLASS_CORNERS} style={{ zIndex: 0 }} />
+
+      <div className="container-portfolio" style={{ position: "relative", zIndex: 1 }}>
         {/* Big CTA headline */}
         <div style={{ marginBottom: "5rem" }}>
           <h2

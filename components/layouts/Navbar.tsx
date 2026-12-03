@@ -52,7 +52,7 @@ export default function Navbar() {
     );
 
     // ── Measure the logo at a reference size (fonts are loaded by now) ──
-    gsap.set(logo, { fontSize: "200px", x: 0, y: 0 });
+    gsap.set(logo, { fontSize: "200px", x: 0, y: 0, scale: 1 });
     const widthAt200 = logo.scrollWidth;
 
     // Final navbar logo size: 30px, or smaller if it would collide with the
@@ -69,6 +69,7 @@ export default function Navbar() {
         x: navPadX,
         y: 4,
       });
+      gsap.to(logo, { opacity: 1, duration: 0.3, overwrite: "auto" });
       gsap.set([navLinks, menuBtn], {
         opacity: 1,
         y: 0,
@@ -95,12 +96,18 @@ export default function Navbar() {
     const centeredX = (vw - largeLogoW) / 2;
     const initY = 8; // small top offset
 
+    // The font-size stays fixed at the large size; the shrink is done with
+    // `scale`. Tweening font-size made GSAP round it to whole pixels (each
+    // 1px step = a ~13px jump in logo width) and re-laid-out text every frame.
     gsap.set(logo, {
       fontSize: `${largeFontPx}px`,
       x: centeredX,
       y: initY,
+      scale: 1,
       transformOrigin: "left top",
     });
+    // Reveal only once measured, so it never flashes at the wrong size.
+    gsap.to(logo, { opacity: 1, duration: 0.4, ease: "power2.out", overwrite: "auto" });
 
     // Hide nav links initially
     gsap.set([navLinks, menuBtn], {
@@ -162,7 +169,7 @@ export default function Navbar() {
     tl.to(logo, {
       x: navPadX,   // land at left side of navbar with padding
       y: 4,
-      fontSize: `${smallFontPx}px`,
+      scale: smallFontPx / largeFontPx,
       ease: "none",
     });
 
@@ -269,7 +276,8 @@ export default function Navbar() {
             color: "var(--fg)",
             lineHeight: 0.9,
             display: "block",
-            willChange: "transform, font-size",
+            willChange: "transform",
+            opacity: 0, // revealed by GSAP after measuring
             flexShrink: 0,
             position: "absolute",
             left: 0,

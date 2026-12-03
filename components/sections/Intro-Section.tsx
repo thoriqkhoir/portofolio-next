@@ -4,12 +4,15 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { buildBrush, brushPath, type BrushGeometry } from "@/components/animations/brushZigzag";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function IntroSection() {
   const containerRef = useRef<HTMLElement>(null);
-  const shapeSvgRef = useRef<SVGSVGElement>(null);
+  const brushSvgRef = useRef<SVGSVGElement>(null);
+  const brushFillRef = useRef<SVGPathElement>(null);
+  const brushClipRef = useRef<SVGPathElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const textContainerRef = useRef<HTMLDivElement>(null);
   const whiteTextLayerRef = useRef<HTMLDivElement>(null);
@@ -17,12 +20,50 @@ export default function IntroSection() {
   useGSAP(
     () => {
       const container = containerRef.current;
-      const shapeSvg = shapeSvgRef.current;
+      const svg = brushSvgRef.current;
+      const fillPath = brushFillRef.current;
+      const clipPath = brushClipRef.current;
       const overlay = overlayRef.current;
       const textContainer = textContainerRef.current;
       const whiteTextLayer = whiteTextLayerRef.current;
 
-      if (!container || !shapeSvg || !whiteTextLayer) return;
+      if (!container || !svg || !fillPath || !clipPath || !whiteTextLayer) return;
+
+      // ── Brush geometry, rebuilt whenever the section size changes ──
+      let geo: BrushGeometry | null = null;
+      let progress = 0;
+      let lastD = "";
+
+      const render = () => {
+        if (!geo) return;
+        const d = brushPath(geo, progress);
+        if (d === lastD) return;
+        lastD = d;
+        fillPath.setAttribute("d", d);
+        clipPath.setAttribute("d", d);
+      };
+
+      const measure = () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        geo = buildBrush(w, h, { passes: w < 700 ? 8 : 10, growth: 1.22 });
+        // The white text layer is clipped in its own coordinate space, so
+        // shift the clip shape by that layer's offset inside the section.
+        const sec = container.getBoundingClientRect();
+        const lay = whiteTextLayer.getBoundingClientRect();
+        clipPath.setAttribute(
+          "transform",
+          `translate(${(sec.left - lay.left).toFixed(1)} ${(sec.top - lay.top).toFixed(1)})`
+        );
+        lastD = "";
+        render();
+      };
+      measure();
+
+      const ro = new ResizeObserver(measure);
+      ro.observe(container);
 
       // Master scroll-driven scrub timeline synced with Lenis smooth scrolling
       const tl = gsap.timeline({
@@ -32,49 +73,26 @@ export default function IntroSection() {
           end: "+=190%", // Generous scroll distance for fluid scrubbing
           pin: true,
           scrub: 0.8,
-          anticipatePin: 1,
+          // no anticipatePin: with Lenis smooth scrolling it pins early and
+          // the section visibly jumps over the end of the previous one
           invalidateOnRefresh: true,
+          onRefresh: measure,
         },
       });
 
-      // 1. Organic SVG shape: starts as a subtle organic corner peeking in top-left,
-      // then sweeps diagonally across viewport until covering the screen.
-      tl.fromTo(
-        shapeSvg,
+      // 1 + 2. Zig-zag brush paints from the top-left to the bottom-right,
+      // each pass wider than the last. The white text is clipped to exactly
+      // the painted area, so it only ever shows on blue.
+      const brush = { p: 0 };
+      tl.to(
+        brush,
         {
-          scale: 0.15,
-          rotation: -5,
-          x: -60,
-          y: -60,
-          transformOrigin: "0% 0%",
-        },
-        {
-          scale: 4.4,
-          rotation: 6,
-          x: 40,
-          y: 30,
-          transformOrigin: "0% 0%",
-          ease: "power1.inOut",
-        },
-        0
-      );
-
-      // 2. Dual-layer text reveal:
-      // Perfectly calibrated diagonal mask in sync with the blue shape's leading edge
-      const maskProxy = { progress: -15 };
-      tl.fromTo(
-        maskProxy,
-        { progress: -15 },
-        {
-          progress: 120,
-          ease: "power1.inOut",
+          p: 1,
+          duration: 0.84,
+          ease: "none",
           onUpdate: () => {
-            if (whiteTextLayer) {
-              const val = maskProxy.progress;
-              const grad = `linear-gradient(135deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) ${val}%, rgba(0,0,0,0) ${val + 12}%, rgba(0,0,0,0) 100%)`;
-              whiteTextLayer.style.webkitMaskImage = grad;
-              whiteTextLayer.style.maskImage = grad;
-            }
+            progress = brush.p;
+            render();
           },
         },
         0
@@ -106,6 +124,8 @@ export default function IntroSection() {
           0.85
         );
       }
+
+      return () => ro.disconnect();
     },
     { scope: containerRef }
   );
@@ -140,53 +160,29 @@ export default function IntroSection() {
         }}
       >
         <svg
-          ref={shapeSvgRef}
-          viewBox="0 0 1200 1200"
-          fill="none"
+          ref={brushSvgRef}
+          preserveAspectRatio="none"
           xmlns="http://www.w3.org/2000/svg"
           style={{
             position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100vmax",
-            height: "100vmax",
-            willChange: "transform",
-            transformOrigin: "0% 0%",
+            inset: 0,
+            width: "100%",
+            height: "100%",
           }}
           aria-hidden="true"
         >
           <defs>
-            <linearGradient id="organicBlueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id="introBrushGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#2558e8" />
               <stop offset="45%" stopColor="#1e44c2" />
               <stop offset="100%" stopColor="#1e44c2" />
             </linearGradient>
-            <filter id="shapeShadow" x="-10%" y="-10%" width="130%" height="130%">
-              <feDropShadow dx="8" dy="16" stdDeviation="28" floodColor="#0d2466" floodOpacity="0.22" />
-            </filter>
+            {/* Same shape, used to clip the white text to the painted area */}
+            <clipPath id="introBrushClip" clipPathUnits="userSpaceOnUse">
+              <path ref={brushClipRef} d="M0 0Z" />
+            </clipPath>
           </defs>
-          <path
-            d="M 0,0 
-               L 440,0 
-               C 530,0 620,40 680,95 
-               C 740,150 780,210 835,225 
-               L 925,145 
-               C 960,115 1000,135 985,185 
-               L 895,345 
-               C 850,420 795,455 840,520 
-               C 885,585 1015,615 1110,670 
-               L 1195,715 
-               C 1235,735 1225,780 1185,795 
-               L 1015,835 
-               C 930,865 870,925 840,1010 
-               C 810,1095 725,1160 595,1150 
-               C 470,1140 380,1075 300,1050 
-               C 215,1025 140,1060 70,1105 
-               L 0,1145 
-               Z"
-            fill="url(#organicBlueGrad)"
-            filter="url(#shapeShadow)"
-          />
+          <path ref={brushFillRef} d="M0 0Z" fill="url(#introBrushGrad)" />
         </svg>
 
         {/* Safety overlay to ensure 100% solid matching tone prior to unpinning */}
@@ -306,9 +302,13 @@ export default function IntroSection() {
             justifyContent: "center",
             textAlign: "center",
             width: "100%",
+            // Same inline padding as the container, so this layer wraps text
+            // exactly like the dark layer underneath (otherwise the two copies
+            // line-break differently on narrow screens and look doubled).
+            paddingInline: "1.5rem",
             pointerEvents: "none",
-            WebkitMaskImage: "linear-gradient(135deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) -15%, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%)",
-            maskImage: "linear-gradient(135deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) -15%, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%)",
+            clipPath: "url(#introBrushClip)",
+            WebkitClipPath: "url(#introBrushClip)",
           }}
         >
           <h2

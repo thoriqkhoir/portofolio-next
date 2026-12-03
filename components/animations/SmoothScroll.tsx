@@ -31,7 +31,15 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
     gsap.ticker.lagSmoothing(0);
 
+    // Trigger positions are measured before the web font swaps in; once it
+    // has, text heights change, so re-measure to keep pins/triggers aligned.
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (!cancelled) ScrollTrigger.refresh();
+    });
+
     return () => {
+      cancelled = true;
       gsap.ticker.remove(ticker);
       lenis.destroy();
       lenisRef.current = null;

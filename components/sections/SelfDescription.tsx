@@ -37,7 +37,8 @@ export default function SelfDescription() {
             end: () => `+=${getScrollDistance()}`,
             pin: true,
             scrub: 1,
-            anticipatePin: 1,
+            // no anticipatePin: with Lenis smooth scrolling it pins early and
+            // the section visibly jumps over the end of the previous one
             invalidateOnRefresh: true,
           },
         });
