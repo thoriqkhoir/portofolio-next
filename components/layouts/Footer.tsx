@@ -32,10 +32,11 @@ export default function Footer() {
           © {new Date().getFullYear()} Thoriq Khoir — Built with Next.js
         </p>
 
-        <div style={{ display: "flex", gap: "1.5rem" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem 1.5rem" }}>
           {[
             { label: "GitHub", url: "https://github.com/thoriqkhoir" },
             { label: "LinkedIn", url: "https://www.linkedin.com/in/thoriqkhoir" },
+            { label: "Instagram", url: "https://www.instagram.com/thoriqkhoir_" },
             { label: "Email", url: "mailto:thoriqkhoir537@gmail.com" },
           ].map((link) => (
             <a

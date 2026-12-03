@@ -42,6 +42,7 @@ uniform float u_time;
 uniform float u_strips;
 uniform vec3 u_corners[${MAX_CORNERS}];
 uniform int u_count;
+uniform float u_fill; // 1 = glass everywhere (corners act as light/dark centres)
 
 // Site blues
 const vec3 BLUE = vec3(0.118, 0.267, 0.761); // #1e44c2
@@ -71,6 +72,12 @@ vec4 field(vec2 uv, float t) {
     // A deep core and a light rim inside each corner glow.
     deep = max(deep, blob(p, cc + vec2(0.04, 0.03) * sc, c.z * 0.55));
     light = max(light, blob(p, cc - vec2(0.10, -0.08) * sc * sign(c.xy - 0.5), c.z * 0.6));
+  }
+
+  if (u_fill > 0.5) {
+    vec3 col = mix(BLUE, INK, 0.7 * deep);
+    col = mix(col, SKY, 0.55 * light * (1.0 - deep));
+    return vec4(col, 1.0);
   }
 
   vec3 col = mix(SKY, BLUE, smoothstep(0.2, 0.7, cover));
@@ -125,6 +132,8 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
 
 interface FractalGlassProps {
   corners: GlassCorner[];
+  /** Fill the whole area with glass instead of only around the corners. */
+  fill?: boolean;
   /** Approximate rib height in CSS px. */
   ribHeight?: number;
   /** Render scale relative to CSS px (lower = lighter). */
@@ -135,6 +144,7 @@ interface FractalGlassProps {
 
 export default function FractalGlass({
   corners,
+  fill = false,
   ribHeight = 30,
   resolution = 0.6,
   style,
@@ -191,6 +201,7 @@ export default function FractalGlass({
     const uStrips = gl.getUniformLocation(prog, "u_strips");
     const uCorners = gl.getUniformLocation(prog, "u_corners");
     const uCount = gl.getUniformLocation(prog, "u_count");
+    gl.uniform1f(gl.getUniformLocation(prog, "u_fill"), fill ? 1 : 0);
 
     const flat = new Float32Array(MAX_CORNERS * 3);
     list.slice(0, MAX_CORNERS).forEach((c, i) => flat.set([c.x, c.y, c.r], i * 3));
@@ -274,7 +285,7 @@ export default function FractalGlass({
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [cornersKey, ribHeight, resolution]);
+  }, [cornersKey, fill, ribHeight, resolution]);
 
   return (
     <div
@@ -296,7 +307,9 @@ export default function FractalGlass({
           display: "none",
           position: "absolute",
           inset: 0,
-          background: corners
+          background: fill
+            ? "#1e44c2"
+            : corners
             .map(
               (c) =>
                 `radial-gradient(circle at ${c.x * 100}% ${c.y * 100}%, rgba(30,68,194,.55), transparent ${c.r * 70}%)`
