@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -329,15 +330,14 @@ export default function WorkSection() {
                         backgroundColor: "#ffffff",
                       }}
                     >
-                      <img
+                      <Image
                         src={project.image}
                         alt={`${project.title} Preview`}
+                        fill
+                        sizes="(max-width: 900px) 92vw, 760px"
                         style={{
-                          width: "100%",
-                          height: "100%",
                           objectFit: "cover",
                           objectPosition: "top center",
-                          display: "block",
                           transition: "transform 0.5s ease",
                         }}
                         className="mockup-img"

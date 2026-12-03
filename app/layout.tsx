@@ -3,67 +3,14 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 const atypDisplay = localFont({
+  // Only the weights the site uses (italic text uses Georgia), subset to
+  // Latin and compressed as WOFF2: ~220 KB total instead of ~3.7 MB of TTF.
   src: [
-    {
-      path: "./fonts/AtypDisplay-Thin.ttf",
-      weight: "100",
-      style: "normal",
-    },
-    {
-      path: "./fonts/AtypDisplay-ThinItalic.ttf",
-      weight: "100",
-      style: "italic",
-    },
-    {
-      path: "./fonts/AtypDisplay-Light.ttf",
-      weight: "300",
-      style: "normal",
-    },
-    {
-      path: "./fonts/AtypDisplay-LightItalic.ttf",
-      weight: "300",
-      style: "italic",
-    },
-    {
-      path: "./fonts/AtypDisplay-Regular.ttf",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "./fonts/AtypDisplay-Italic.ttf",
-      weight: "400",
-      style: "italic",
-    },
-    {
-      path: "./fonts/AtypDisplay-Medium.ttf",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "./fonts/AtypDisplay-MediumItalic.ttf",
-      weight: "500",
-      style: "italic",
-    },
-    {
-      path: "./fonts/AtypDisplay-Semibold.ttf",
-      weight: "600",
-      style: "normal",
-    },
-    {
-      path: "./fonts/AtypDisplay-SemiboldItalic.ttf",
-      weight: "600",
-      style: "italic",
-    },
-    {
-      path: "./fonts/AtypDisplay-Bold.ttf",
-      weight: "700",
-      style: "normal",
-    },
-    {
-      path: "./fonts/AtypDisplay-BoldItalic.ttf",
-      weight: "700",
-      style: "italic",
-    },
+    { path: "./fonts/AtypDisplay-Light.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/AtypDisplay-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/AtypDisplay-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/AtypDisplay-Semibold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/AtypDisplay-Bold.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-atyp",
   display: "swap",

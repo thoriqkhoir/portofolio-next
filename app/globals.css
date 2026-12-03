@@ -43,7 +43,8 @@ body {
 /* ─── TYPOGRAPHY SCALE ──────────────────────────────────────── */
 .text-hero {
   font-family: var(--font-display);
-  font-size: clamp(5rem, 13vw, 13rem);
+  /* min lowered from 5rem so long words fit on phones; desktop unchanged */
+  font-size: clamp(3rem, 13vw, 13rem);
   line-height: 0.88;
   letter-spacing: -0.02em;
   text-transform: uppercase;

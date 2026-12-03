@@ -41,6 +41,7 @@ export default function AboutSection() {
             src="/assets/images/aku.jpg"
             alt="Thoriq Khoir"
             className="about-image"
+            sizes="(max-width: 768px) 92vw, 640px"
             style={{ width: "100%", aspectRatio: "3/4", borderRadius: "4px" }}
           />
 

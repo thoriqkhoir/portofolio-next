@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -13,6 +14,7 @@ interface ImageRevealProps {
   className?: string;
   triggerStart?: string;
   style?: React.CSSProperties;
+  sizes?: string;
 }
 
 export default function ImageReveal({
@@ -21,6 +23,7 @@ export default function ImageReveal({
   className = "",
   triggerStart = "top 85%",
   style,
+  sizes = "(max-width: 900px) 92vw, 50vw",
 }: ImageRevealProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -60,16 +63,16 @@ export default function ImageReveal({
   return (
     <div
       ref={containerRef}
-      className={`overflow-hidden ${className}`}
+      className={`relative overflow-hidden ${className}`}
       style={{ clipPath: "inset(100% 0 0 0)", ...style }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         ref={imageRef}
         src={src}
         alt={alt}
-        className="w-full h-full object-cover"
-        style={{ willChange: "transform" }}
+        fill
+        sizes={sizes}
+        className="object-cover"
       />
     </div>
   );

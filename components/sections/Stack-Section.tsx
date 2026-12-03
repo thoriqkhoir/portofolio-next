@@ -3,6 +3,9 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const STACKS = [
   "Laravel", "React", "Next.js", "TypeScript", "Inertia.js",
@@ -18,16 +21,18 @@ export default function StackSection() {
   const row1Ref = useRef<HTMLDivElement>(null);
   const row2Ref = useRef<HTMLDivElement>(null);
 
+  const sectionRef = useRef<HTMLElement>(null);
+
   useGSAP(() => {
     // Row 1: moves left
-    gsap.to(row1Ref.current, {
+    const t1 = gsap.to(row1Ref.current, {
       xPercent: -50,
       duration: 28,
       repeat: -1,
       ease: "none",
     });
     // Row 2: moves right
-    gsap.fromTo(
+    const t2 = gsap.fromTo(
       row2Ref.current,
       { xPercent: -50 },
       {
@@ -37,10 +42,31 @@ export default function StackSection() {
         ease: "none",
       }
     );
-  });
+
+    // Pause the marquee while it is off-screen.
+    ScrollTrigger.create({
+      trigger: sectionRef.current,
+      start: "top bottom",
+      end: "bottom top",
+      onToggle: (self) => {
+        if (self.isActive) {
+          t1.resume();
+          t2.resume();
+        } else {
+          t1.pause();
+          t2.pause();
+        }
+      },
+    });
+    if (!ScrollTrigger.isInViewport(sectionRef.current!)) {
+      t1.pause();
+      t2.pause();
+    }
+  }, { scope: sectionRef });
 
   return (
     <section
+      ref={sectionRef}
       id="stack"
       className="section-padding"
       style={{

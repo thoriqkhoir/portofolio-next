@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
+import Image from "next/image";
 import Magnetic from "@/components/animations/Magnetic";
 
 export default function HeroSection() {
@@ -78,9 +79,14 @@ export default function HeroSection() {
             willChange: "clip-path, transform",
           }}
         >
-          <img
+          <Image
             src="/assets/images/photo4.png"
             alt="Mochamad Thoriq Khoir"
+            width={797}
+            height={869}
+            preload
+            fetchPriority="high"
+            sizes="(max-width: 700px) 88vw, 600px"
             style={{
               height: "100%",
               maxHeight: "100%",

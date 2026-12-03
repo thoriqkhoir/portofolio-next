@@ -835,6 +835,8 @@ export default function SelfDescription() {
         @media (max-width: 768px) {
           .self-description-section {
             overflow: visible !important;
+            /* clip decorative SVGs that poke out sideways on phones */
+            overflow-x: clip !important;
             padding-block: 6rem !important;
           }
           .horizontal-track {

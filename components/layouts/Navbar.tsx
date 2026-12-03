@@ -33,7 +33,7 @@ export default function Navbar() {
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
-  useEffect(() => {
+  const buildNav = (): (() => void) | void => {
     const logo = logoRef.current;
     const navLinks = navLinksRef.current;
     const menuBtn = menuBtnRef.current;
@@ -43,13 +43,25 @@ export default function Navbar() {
     const vw = window.innerWidth;
 
     // Container padding — final resting x position in navbar
-    const navPadX = parseFloat(
-      getComputedStyle(document.documentElement)
-        .getPropertyValue("--container-px")
-        .trim()
-    ) || 40;
+    // 40px as before, but never more than the page padding on small screens
+    // (--container-px is a clamp(), so read it resolved from an element).
+    const padEl = navLinks?.offsetParent ? navLinks : menuBtn;
+    const navPadX = Math.min(
+      40,
+      (padEl && parseFloat(getComputedStyle(padEl).paddingRight)) || 40
+    );
 
-    const smallFontPx = 30; // final navbar logo size (clear and proportional)
+    // ── Measure the logo at a reference size (fonts are loaded by now) ──
+    gsap.set(logo, { fontSize: "200px", x: 0, y: 0 });
+    const widthAt200 = logo.scrollWidth;
+
+    // Final navbar logo size: 30px, or smaller if it would collide with the
+    // links / menu button on narrow screens.
+    const rightW =
+      (navLinks && navLinks.offsetParent ? navLinks.offsetWidth : 0) +
+      (menuBtn && menuBtn.offsetParent ? menuBtn.offsetWidth : 0);
+    const availW = vw - navPadX - rightW - 16;
+    const smallFontPx = Math.min(30, (200 / widthAt200) * availW);
 
     if (!isHomePage) {
       gsap.set(logo, {
@@ -70,10 +82,6 @@ export default function Navbar() {
       });
       return;
     }
-
-    // ── Step 1: set arbitrary large font, measure it ─────────
-    gsap.set(logo, { fontSize: "200px", x: 0, y: 0 });
-    const widthAt200 = logo.scrollWidth;
 
     // ── Step 2: compute font-size (fill ~78% of viewport width) ──
     const largeFontPx = (200 / widthAt200) * vw * 0.78;
@@ -102,6 +110,7 @@ export default function Navbar() {
     });
 
     // ── ScrollTrigger: scrub logo large → small ───────────────
+    let navShown = false;
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: document.body,
@@ -109,7 +118,11 @@ export default function Navbar() {
         end: () => `+=${window.innerHeight * 0.75}`,
         scrub: 0.5,
         onUpdate: (self) => {
-          if (self.progress > 0.55) {
+          // Only start new tweens when crossing the threshold, not every frame.
+          const show = self.progress > 0.55;
+          if (show === navShown) return;
+          navShown = show;
+          if (show) {
             gsap.to([navLinks, menuBtn], {
               opacity: 1,
               y: 0,
@@ -172,11 +185,56 @@ export default function Navbar() {
       },
     });
 
+    // If rebuilt mid-page (e.g. after a resize), restore the scrolled state.
+    if ((tl.scrollTrigger?.progress ?? 0) > 0.55) {
+      navShown = true;
+      gsap.set([navLinks, menuBtn], { opacity: 1, y: 0, pointerEvents: "auto" });
+      gsap.set(nav, {
+        background: "rgba(244, 243, 239, 0.35)",
+        backdropFilter: "blur(16px) saturate(180%)",
+        boxShadow: "0 4px 30px rgba(0, 0, 0, 0.03)",
+      });
+    }
+
     return () => {
       tl.scrollTrigger?.kill();
       tl.kill();
       workST.kill();
     };
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    let cleanup: (() => void) | void;
+    let lastW = window.innerWidth;
+    let resizeTimer: ReturnType<typeof setTimeout>;
+
+    // Measure only once the web font is in, otherwise the logo is sized with
+    // the (narrower) fallback font and overflows the screen after swap.
+    document.fonts.ready.then(() => {
+      if (!cancelled) cleanup = buildNav();
+    });
+
+    // Rebuild when the width really changes (ignore mobile URL-bar resizes).
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (cancelled || window.innerWidth === lastW) return;
+        lastW = window.innerWidth;
+        cleanup?.();
+        cleanup = buildNav();
+        ScrollTrigger.refresh();
+      }, 200);
+    };
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(resizeTimer);
+      window.removeEventListener("resize", onResize);
+      cleanup?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

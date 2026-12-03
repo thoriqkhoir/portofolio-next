@@ -10,6 +10,12 @@ export default function CustomCursor() {
   const pos = useRef({ x: 0, y: 0 });
   const ring = useRef({ x: 0, y: 0 });
   const rafId = useRef<number>(0);
+  const sizeRef = useRef(36);
+
+  // Keep the ring size in a ref so the animation loop never restarts.
+  useEffect(() => {
+    sizeRef.current = label ? 60 : 36;
+  }, [label]);
 
   useEffect(() => {
     // Only on pointer-fine (desktop) devices
@@ -18,50 +24,61 @@ export default function CustomCursor() {
     setHidden(false);
     document.body.style.cursor = "none";
 
-    const onMove = (e: MouseEvent) => {
-      pos.current = { x: e.clientX, y: e.clientY };
-
-      const target = e.target as HTMLElement;
-      const projectCard = target.closest("[data-project-card]");
-      const isLink = target.closest("a, button, [data-magnetic]");
-
-      if (projectCard) {
-        setLabel("VIEW");
-      } else if (isLink) {
-        setLabel("→");
-      } else {
-        setLabel("");
-      }
-    };
+    let running = false;
+    let lastTarget: EventTarget | null = null;
 
     const animate = () => {
       const dot = dotRef.current;
       const ringEl = ringRef.current;
-      if (!dot || !ringEl) { rafId.current = requestAnimationFrame(animate); return; }
+      if (dot && ringEl) {
+        // Dot follows instantly
+        dot.style.transform = `translate(${pos.current.x - 4}px, ${pos.current.y - 4}px)`;
 
-      // Dot follows instantly
-      dot.style.transform = `translate(${pos.current.x - 4}px, ${pos.current.y - 4}px)`;
+        // Ring lerps toward dot
+        ring.current.x += (pos.current.x - ring.current.x) * 0.1;
+        ring.current.y += (pos.current.y - ring.current.y) * 0.1;
+        const size = sizeRef.current;
+        ringEl.style.transform = `translate(${ring.current.x - size / 2}px, ${ring.current.y - size / 2}px)`;
+        ringEl.style.width = `${size}px`;
+        ringEl.style.height = `${size}px`;
 
-      // Ring lerps toward dot
-      ring.current.x += (pos.current.x - ring.current.x) * 0.1;
-      ring.current.y += (pos.current.y - ring.current.y) * 0.1;
-      const size = label ? 60 : 36;
-      ringEl.style.transform = `translate(${ring.current.x - size / 2}px, ${ring.current.y - size / 2}px)`;
-      ringEl.style.width = `${size}px`;
-      ringEl.style.height = `${size}px`;
-
+        // Stop the loop once the ring has caught up; mousemove restarts it.
+        if (
+          Math.abs(pos.current.x - ring.current.x) < 0.1 &&
+          Math.abs(pos.current.y - ring.current.y) < 0.1
+        ) {
+          running = false;
+          return;
+        }
+      }
       rafId.current = requestAnimationFrame(animate);
     };
 
-    document.addEventListener("mousemove", onMove);
-    rafId.current = requestAnimationFrame(animate);
+    const onMove = (e: MouseEvent) => {
+      pos.current = { x: e.clientX, y: e.clientY };
+
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        const target = e.target as HTMLElement;
+        if (target.closest("[data-project-card]")) setLabel("VIEW");
+        else if (target.closest("a, button, [data-magnetic]")) setLabel("→");
+        else setLabel("");
+      }
+
+      if (!running) {
+        running = true;
+        rafId.current = requestAnimationFrame(animate);
+      }
+    };
+
+    document.addEventListener("mousemove", onMove, { passive: true });
 
     return () => {
       document.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(rafId.current);
       document.body.style.cursor = "";
     };
-  }, [label]);
+  }, []);
 
   if (hidden) return null;
 
